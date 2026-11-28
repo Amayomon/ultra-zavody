@@ -30,7 +30,7 @@ export default async function handler(req, res) {
   const prev = await redis('HGET', 'uz:races', id).then(v => (v ? JSON.parse(v) : null));
 
   const r = {
-    id,
+    id, kind: i.kind === 'route' ? 'route' : 'race',
     name: str(i.name, 120), place: str(i.place, 120), date: date(i.date),
     km: num(i.km), dplus: num(i.dplus), limitH: num(i.limitH), price: str(i.price, 60),
     regDeadline: date(i.regDeadline), reg: REG.includes(i.reg) ? i.reg : '',
@@ -39,7 +39,7 @@ export default async function handler(req, res) {
     track: prev ? prev.track : null, hasGpx: prev ? !!prev.hasGpx : false, gpxName: prev ? prev.gpxName || '' : '',
     addedBy: prev ? prev.addedBy : name(b.by), updatedAt: Date.now(),
   };
-  if (!r.name || !r.date) return res.status(400).json({ error: 'name_date' });
+  if (!r.name || (r.kind === 'race' && !r.date)) return res.status(400).json({ error: 'name_date' });
 
   const cmds = [];
   if (b.track) {

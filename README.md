@@ -1,10 +1,11 @@
 # Ultra závody
 
-Sdílený seznam ultra trailových závodů pro partu. Je chráněný jedním společným heslem a každý si po přihlášení vybere své jméno.
+Sdílený seznam ultra trailových závodů a vlastních tras party. Je chráněný jedním společným heslem a každý si po přihlášení vybere své jméno.
 
 - Karty závodů seřazené podle data: vzdálenost, D+, limit, startovné, registrace, ITRA/UTMB, poznámky, odkazy na web a mapu.
 - Nahraná GPX trasa se vykreslí včetně výškového profilu a jde ji stáhnout zpátky.
 - U každého závodu si každý označí účast: zvažuju / přihlášen / odběhnuto.
+- **Naše trasy**: vlastní (nezávodní) trasy s nepovinným plánovaným termínem a stavy chci jít / jdu / proběhnuto. Filtr nahoře přepíná závody, trasy, nebo obojí.
 
 ## Nasazení na Vercel
 

@@ -7,6 +7,9 @@ const fmt=(n,d=0)=>n==null?'':n.toLocaleString('cs-CZ',{maximumFractionDigits:d}
 const MON=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
 const WD=['neděle','pondělí','úterý','středa','čtvrtek','pátek','sobota'];
 const ST={zvazuju:'Zvažuje',prihlasen:'Přihlášen/a',odbehnuto:'Odběhnuto'};
+const STR={zvazuju:'Chce jít',prihlasen:'Jde',odbehnuto:'Proběhnuto'};
+const OPT={race:{zvazuju:'Zvažuju',prihlasen:'Přihlášen/a',odbehnuto:'Odběhnuto'},route:{zvazuju:'Chci jít',prihlasen:'Jdu',odbehnuto:'Proběhnuto'}};
+const isRoute=r=>r.kind==='route';
 const REG={soon:'Registrace ještě neotevřena',open:'Registrace otevřená',lottery:'Losování',full:'Vyprodáno'};
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const parseD=s=>{if(!s)return null;const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
@@ -14,7 +17,7 @@ const days=s=>{const d=parseD(s);return d?Math.round((d-today())/864e5):null};
 const inDays=n=>n===0?'dnes':n===1?'zítra':n>0?`za ${n} ${n<5?'dny':'dní'}`:`před ${-n} ${-n===1?'dnem':'dny'}`;
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 
-let races=[],ucast=[],people=[],me=store.get('uz_name')||'',filter='up',editing=null,pendingTrack=null,pendingFile=null,loaded=false;
+let races=[],ucast=[],people=[],me=store.get('uz_name')||'',filter='up',kindF='',editing=null,pendingTrack=null,pendingFile=null,loaded=false;
 
 /* ---------- API ---------- */
 async function api(path,opt={}){
@@ -99,14 +102,15 @@ function view(){
   const q=$('#q').value.trim().toLowerCase(),[dl,dh]=($('#dist').value||'0-99999').split('-').map(Number);
   const mine=new Set(ucast.filter(u=>u.name===me).map(u=>u.race));
   return races.filter(r=>{const n=days(r.date);
+    if(kindF&&(isRoute(r)?'route':'race')!==kindF)return false;
     if(filter==='up'&&n!=null&&n<0)return false;if(filter==='past'&&!(n!=null&&n<0))return false;if(filter==='mine'&&!mine.has(r.id))return false;
     if($('#dist').value){const k=num(r.km);if(k==null||k<dl||k>=dh)return false}
     if(q&&!(`${r.name} ${r.place}`.toLowerCase().includes(q)))return false;return true})
-   .sort((a,b)=>filter==='past'?String(b.date).localeCompare(String(a.date)):String(a.date).localeCompare(String(b.date)));
+   .sort((a,b)=>{const x=a.date||'9999',y=b.date||'9999';return filter==='past'?y.localeCompare(x):x.localeCompare(y)});
 }
 function card(r){
   const d=parseD(r.date),n=days(r.date),dd=r.regDeadline?days(r.regDeadline):null;
-  const ppl=ucast.filter(u=>u.race===r.id&&ST[u.status]);const my=ppl.find(u=>u.name===me);
+  const rt=isRoute(r),SL=rt?STR:ST;const ppl=ucast.filter(u=>u.race===r.id&&SL[u.status]);const my=ppl.find(u=>u.name===me);
   const stats=[[r.km,'km',1],[r.dplus,'m D+',0],[r.limitH,'h limit',1]].filter(s=>num(s[0])!=null).map(s=>`<div class="stat"><b>${esc(fmt(num(s[0]),s[2]))}</b><span>${s[1]}</span></div>`).join('')+(r.price?`<div class="stat"><b>${esc(r.price)}</b><span>startovné</span></div>`:'');
   const tags=[];
   if(REG[r.reg])tags.push(`<span class="tag">${esc(REG[r.reg])}</span>`);
@@ -116,16 +120,16 @@ function card(r){
   const links=[okUrl(r.web)?`<a class="btn ghost sm" href="${esc(r.web)}" target="_blank" rel="noopener">Web</a>`:'',
     okUrl(r.mapUrl)?`<a class="btn ghost sm" href="${esc(r.mapUrl)}" target="_blank" rel="noopener">Mapa</a>`:'',
     r.hasGpx?`<a class="btn ghost sm" href="/api/gpx?id=${encodeURIComponent(r.id)}">GPX</a>`:''].join('');
-  const sel=me?`<select data-st="${esc(r.id)}" aria-label="Moje účast"><option value="">Moje účast…</option>${Object.entries({zvazuju:'Zvažuju',prihlasen:'Přihlášen/a',odbehnuto:'Odběhnuto'}).map(([k,v])=>`<option value="${k}" ${my&&my.status===k?'selected':''}>${v}</option>`).join('')}${my?'<option value="x">Nejdu</option>':''}</select>`:'';
+  const sel=me?`<select data-st="${esc(r.id)}" aria-label="Moje účast"><option value="">Moje účast…</option>${Object.entries(OPT[rt?'route':'race']).map(([k,v])=>`<option value="${k}" ${my&&my.status===k?'selected':''}>${v}</option>`).join('')}${my?'<option value="x">Nejdu</option>':''}</select>`:'';
   const route=r.track&&Array.isArray(r.track.pts)?routeSvg(r.track):'';
-  return`<article class="race ${n!=null&&n<0?'past':''}">
-  <div class="date">${d?`<div class="w">${WD[d.getDay()]}</div><div class="d">${d.getDate()}</div><div class="m">${MON[d.getMonth()]} ${d.getFullYear()}</div><div class="in">${esc(inDays(n))}</div>`:'<div class="m">bez data</div>'}</div>
+  return`<article class="race ${rt?'trasa':''} ${n!=null&&n<0?'past':''}">
+  <div class="date">${d?`<div class="w">${WD[d.getDay()]}</div><div class="d">${d.getDate()}</div><div class="m">${MON[d.getMonth()]} ${d.getFullYear()}</div><div class="in">${esc(inDays(n))}</div>`:rt?'<div class="w">trasa</div><div class="m">zatím bez termínu</div>':'<div class="m">bez data</div>'}</div>
   <div class="body">
-    <div><h2>${esc(r.name)}</h2>${r.place?`<div class="place">${esc(r.place)}</div>`:''}</div>
+    <div>${rt?'<span class="kindtag">Naše trasa</span>':''}<h2>${esc(r.name)}</h2>${r.place?`<div class="place">${esc(r.place)}</div>`:''}</div>
     ${stats?`<div class="stats">${stats}</div>`:''}
     ${tags.length?`<div class="meta">${tags.join('')}</div>`:''}
     ${r.notes?`<p class="notes">${esc(r.notes)}</p>`:''}
-    ${ppl.length?`<div class="people">${ppl.map(u=>`<span class="who ${esc(u.status)}">${esc(nm(u.name))} · ${esc(ST[u.status])}</span>`).join('')}</div>`:''}
+    ${ppl.length?`<div class="people">${ppl.map(u=>`<span class="who ${esc(u.status)}">${esc(nm(u.name))} · ${esc(SL[u.status])}</span>`).join('')}</div>`:''}
     <div class="acts">${sel}${links}<button class="btn ghost sm" data-ed="${esc(r.id)}" type="button">Upravit</button></div>
   </div>
   <div class="route">${route||`<div class="none">${okUrl(r.mapUrl)?'Trasa je v odkazu na mapu.':'Bez trasy.'}<br>GPX nahraješ přes Upravit.</div>`}</div>
@@ -136,25 +140,29 @@ function render(){
   $('#list').innerHTML=v.map(card).join('');
   const st=$('#status');
   if(!loaded){st.style.display='block'}
-  else if(!races.length){st.className='empty';st.style.display='block';st.textContent='Zatím tu není žádný závod. Přidej první tlačítkem nahoře.'}
-  else if(!v.length){st.className='empty';st.style.display='block';st.textContent='Filtru neodpovídá žádný závod.'}
+  else if(!races.length){st.className='empty';st.style.display='block';st.textContent='Zatím tu nic není. Přidej první závod nebo trasu tlačítkem nahoře.'}
+  else if(!v.length){st.className='empty';st.style.display='block';st.textContent='Filtru nic neodpovídá.'}
   else st.style.display='none';
   const up=races.filter(r=>{const n=days(r.date);return n!=null&&n>=0}).sort((a,b)=>a.date.localeCompare(b.date));
   const mineUp=up.find(r=>ucast.some(u=>u.race===r.id&&u.name===me&&u.status==='prihlasen'));const nx=mineUp||up[0];
-  $('#next').innerHTML=nx?`<small>${mineUp?'Tvůj další start':'Nejbližší závod v seznamu'}</small><b>${esc(nx.name)}</b><div class="cd">${esc(inDays(days(nx.date)))}${num(nx.km)!=null?' · '+esc(fmt(num(nx.km),1))+' km':''}</div>`:'<small>Další start</small><b>Zatím nic v plánu</b><div class="cd">&nbsp;</div>';
+  $('#next').innerHTML=nx?`<small>${mineUp?'Tvůj další start':'Nejbližší v seznamu'}</small><b>${esc(nx.name)}</b><div class="cd">${esc(inDays(days(nx.date)))}${num(nx.km)!=null?' · '+esc(fmt(num(nx.km),1))+' km':''}</div>`:'<small>Další start</small><b>Zatím nic v plánu</b><div class="cd">&nbsp;</div>';
 }
 
 /* ---------- Formulář ---------- */
 const F=$('#form');
-function openForm(r){
+function setKind(k){F.classList.toggle('route',k==='route');$('#dateLbl').textContent=k==='route'?'Plánovaný termín (nepovinné)':'Termín *';$('#webLbl').textContent=k==='route'?'Odkaz (Strava, článek…)':'Web závodu';
+  $('#ftitle').textContent=(editing?'Upravit ':'Nov')+(k==='route'?(editing?'trasu':'á trasa'):(editing?'závod':'ý závod'));$('#delBtn').textContent=k==='route'?'Smazat trasu':'Smazat závod';
+  F.elements.name.placeholder=k==='route'?'Např. Hřebenovka Jizerky':'';F.elements.place.placeholder=k==='route'?'Např. start Harrachov, cíl Liberec':'Např. Krkonoše, CZ'}
+function openForm(r,kind){
   editing=r||null;pendingTrack=null;pendingFile=null;F.reset();$('#gpxInfo').textContent='';
-  $('#ftitle').textContent=r?'Upravit závod':'Nový závod';$('#delBtn').hidden=!r;$('#delBtn').textContent='Smazat závod';$('#delBtn').dataset.arm='';
+  const k=r?(isRoute(r)?'route':'race'):(kind||'race');F.elements.kind.value=k;$('#delBtn').hidden=!r;$('#delBtn').dataset.arm='';setKind(k);
   $('#rmWrap').style.display=r&&r.track?'flex':'none';
   if(r){for(const k of['name','place','date','km','dplus','limitH','price','regDeadline','reg','itra','qual','web','mapUrl','notes'])if(F.elements[k])F.elements[k].value=r[k]??'';
     if(r.track)$('#gpxInfo').textContent=`Uložená trasa${r.gpxName?' '+r.gpxName:''}: ${fmt(r.track.km,1)} km, ${fmt(r.track.dplus)} m D+. Nový soubor ji nahradí.`}
   $('#ov').classList.add('open');F.elements.name.focus();
 }
 function closeForm(){$('#ov').classList.remove('open');editing=null}
+for(const el of F.querySelectorAll('input[name=kind]'))el.addEventListener('change',()=>setKind(F.elements.kind.value));
 F.elements.gpx.addEventListener('change',async e=>{
   const f=e.target.files[0];pendingTrack=null;pendingFile=null;if(!f)return;
   try{pendingTrack=parseGpx(await f.text());pendingFile=f;
@@ -165,11 +173,13 @@ F.elements.gpx.addEventListener('change',async e=>{
 F.addEventListener('submit',async e=>{
   e.preventDefault();
   const v=k=>F.elements[k].value.trim();
-  if(!v('name')||!v('date'))return toast('Vyplň název a termín.');
+  const kind=F.elements.kind.value==='route'?'route':'race';
+  if(!v('name'))return toast('Vyplň název.');if(kind==='race'&&!v('date'))return toast('Vyplň termín závodu.');
   for(const k of['web','mapUrl'])if(v(k)&&!okUrl(v(k)))return toast('Odkazy musí začínat https://');
-  const race={id:editing?editing.id:undefined};
+  const race={id:editing?editing.id:undefined,kind};
   for(const k of['name','place','date','price','regDeadline','reg','itra','qual','web','mapUrl','notes'])race[k]=v(k);
   for(const k of['km','dplus','limitH'])race[k]=num(v(k));
+  if(kind==='route'){for(const k of['price','regDeadline','reg','itra','qual'])race[k]='';race.limitH=null}
   const body={race,by:me};
   const b=$('#save');b.disabled=true;b.textContent='Ukládám…';
   try{
@@ -184,18 +194,20 @@ F.addEventListener('submit',async e=>{
 $('#delBtn').addEventListener('click',async e=>{
   const b=e.currentTarget;if(!editing)return;
   if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Opravdu smazat?';return}
-  try{await api('/api/race?id='+encodeURIComponent(editing.id),{method:'DELETE'});closeForm();toast('Závod smazán.');await load()}catch(err){if(err.message!=='unauthorized')toast('Smazání se nepovedlo.')}
+  try{await api('/api/race?id='+encodeURIComponent(editing.id),{method:'DELETE'});closeForm();toast('Smazáno.');await load()}catch(err){if(err.message!=='unauthorized')toast('Smazání se nepovedlo.')}
 });
 $('#cancel').addEventListener('click',closeForm);
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeForm()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('open'))closeForm()});
-$('#addBtn').addEventListener('click',()=>openForm(null));
+$('#addBtn').addEventListener('click',()=>openForm(null,'race'));
+$('#addRoute').addEventListener('click',()=>openForm(null,'route'));
 $('#list').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(b){const r=races.find(x=>x.id===b.dataset.ed);if(r)openForm(r)}});
 $('#list').addEventListener('change',async e=>{
   const s=e.target.closest('[data-st]');if(!s||!me)return;
   s.disabled=true;try{await api('/api/ucast',{method:'POST',body:{raceId:s.dataset.st,name:me,status:s.value==='x'?null:s.value||null}});await load()}catch(err){if(err.message!=='unauthorized')toast('Nepodařilo se uložit účast.')}finally{s.disabled=false}
 });
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filter=b.dataset.f;for(const c of document.querySelectorAll('.chip'))c.setAttribute('aria-pressed',c===b);render()});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filter=b.dataset.f;for(const c of $('#chips').querySelectorAll('.chip'))c.setAttribute('aria-pressed',c===b);render()});
+$('#kinds').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;kindF=b.dataset.k;for(const c of $('#kinds').querySelectorAll('.chip'))c.setAttribute('aria-pressed',c===b);render()});
 $('#dist').addEventListener('change',render);$('#q').addEventListener('input',render);
 
 /* ---------- Start ---------- */
