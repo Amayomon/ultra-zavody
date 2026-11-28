@@ -1,0 +1,7 @@
+{
+  "name": "ultra-zavody",
+  "private": true,
+  "type": "module",
+  "description": "Sdílený seznam ultra trailových závodů chráněný heslem",
+  "engines": { "node": ">=18" }
+}

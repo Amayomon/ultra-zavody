@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultra závody</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: věcný, sportovní, přehledný – jako startovní listina
+   IDEA: startovní číslo připnuté na topografické mapě
+   PICTURE: tmavý pruh s vrstevnicemi + karty závodů jako startovní čísla s profilem trasy
+   COLOUR and TYPE: žula #23272b, bílá, signální oranžová #ff5a1f; Barlow Condensed + Barlow
+   LAYOUT: kompaktní hlavička s dalším startem, filtry, sloupec karet seřazených podle data */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121416);--card:light-dark(#ffffff,#1b1e21);--ink:light-dark(#1b1d1f,#eceeef);
+--mute:light-dark(#5d646b,#9aa2a9);--line:light-dark(#dfe2e5,#2c3135);--soft:light-dark(#f2f3f4,#202427);
+--granite:#23272b;--contour:#363c42;--or:#ff5a1f;--or-ink:light-dark(#c63d0b,#ff8a5c);--ok:light-dark(#1d7a4a,#5fd39a);--warn:light-dark(#b25b00,#ffb15c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.cond{font-family:"Barlow Condensed",Barlow,sans-serif}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+header.band{background:var(--granite);color:#fff;position:relative;overflow:hidden;padding-bottom:clamp(28px,4vw,48px)}
+header svg.topo{position:absolute;inset:0;width:100%;height:100%;opacity:.9}
+header .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:28px;align-items:end}
+h1{font:800 clamp(40px,6vw,58px)/1.02 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
+.lede{color:#c9cfd4;margin:8px 0 0;max-width:46ch}
+.next{background:#fff;color:#1b1d1f;border-radius:6px;padding:16px 18px;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.next::before,.next::after{content:"";position:absolute;top:10px;width:9px;height:9px;border-radius:50%;background:var(--granite)}
+.next::before{left:10px}.next::after{right:10px}
+.next small{display:block;color:#5d646b;font-size:13px;text-align:center}
+.next b{display:block;font:800 30px/1.05 "Barlow Condensed",sans-serif;text-align:center;margin:4px 0}
+.next .cd{color:var(--or);font:700 20px/1 "Barlow Condensed",sans-serif;text-align:center}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 auto 18px;max-width:1100px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;min-height:40px;font:600 15px Barlow,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 11px;min-height:44px;width:100%}
+textarea{min-height:80px;resize:vertical}
+.bar input{flex:1 1 200px;width:auto}.bar select{width:auto}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:6px;border:0;background:var(--or);color:#fff;font:700 17px "Barlow Condensed",sans-serif;letter-spacing:.02em;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{min-height:38px;padding:0 12px;font-size:15px}
+.btn.danger{background:transparent;color:#d03a2f;border:1px solid currentColor}
+.list{max-width:1100px;margin:0 auto;display:grid;gap:16px}
+.race{background:var(--card);border:1px solid var(--line);border-radius:8px;display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,260px);overflow:hidden}
+.race.past{opacity:.72}
+.date{background:var(--soft);border-right:2px dashed var(--line);padding:16px 10px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+.date .d{font:800 48px/1 "Barlow Condensed",sans-serif}
+.date .m{font:700 18px/1.1 "Barlow Condensed",sans-serif;color:var(--or-ink)}
+.date .w{font-size:13px;color:var(--mute)}
+.date .in{margin-top:8px;font:600 14px "Barlow Condensed",sans-serif;color:var(--mute)}
+.body{padding:16px 18px;display:grid;gap:10px;align-content:start}
+.body h2{font:800 28px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.place{color:var(--mute);font-size:15px;margin-top:2px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px}
+.stat b{display:block;font:700 24px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mute)}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;padding:3px 9px;border-radius:4px;background:var(--soft);white-space:nowrap}
+.tag.warn{color:var(--warn);font-weight:600}.tag.closed{color:var(--mute);text-decoration:line-through}
+.notes{font-size:15px;color:var(--mute);white-space:pre-wrap;margin:0}
+.people{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
+.who{padding:2px 9px;border-radius:999px;border:1px solid var(--line)}
+.who.prihlasen{border-color:var(--or);color:var(--or-ink)}.who.odbehnuto{border-color:var(--ok);color:var(--ok)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.acts select{width:auto;min-height:38px;padding:5px 9px;font-size:15px}
+.route{border-left:1px solid var(--line);padding:12px;display:grid;grid-template-rows:minmax(0,1fr) 70px;gap:6px;min-height:220px}
+.route svg{width:100%;height:100%;display:block}
+.route .none{color:var(--mute);font-size:14px;display:grid;place-items:center;text-align:center;border:1px dashed var(--line);border-radius:6px;grid-row:1/3;padding:12px}
+.empty,.status{max-width:1100px;margin:0 auto;padding:40px 20px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:8px}
+.status{border:0;padding:10px}
+.ov{position:fixed;inset:0;background:rgba(10,12,14,.6);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:10}
+.ov.open{display:flex}
+form.f{background:var(--card);border-radius:10px;width:100%;max-width:680px;padding:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+form.f h3{grid-column:1/-1;margin:0;font:800 30px/1 "Barlow Condensed",sans-serif}
+form.f label{display:grid;gap:4px;font-size:14px;font-weight:600}
+form.f .full{grid-column:1/-1}
+.hint{font-size:13px;color:var(--mute);font-weight:400}
+.foot{grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.gate{position:fixed;inset:0;background:var(--granite);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
+.gate.open{display:flex}
+.gate form{background:#fff;color:#1b1d1f;border-radius:10px;padding:26px 24px;width:100%;max-width:380px;display:grid;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.gate h2{margin:0;font:800 34px/1 "Barlow Condensed",sans-serif}
+.gate p{margin:0;color:#5d646b;font-size:15px}
+.gate input,.gate select{background:#fff;color:#1b1d1f;border-color:#cfd3d7}
+.gate .err{color:#c0362c;font-size:14px;min-height:1.2em}
+.me{position:relative;display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:flex-end;font-size:14px;color:#c9cfd4;max-width:1100px;margin:0 auto 14px}
+.me button{background:none;border:0;color:#fff;text-decoration:underline;font:inherit;cursor:pointer;padding:4px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:15px;display:none;z-index:20}
+@media(max-width:820px){.race{grid-template-columns:90px minmax(0,1fr)}.route{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);min-height:200px}}
+@media(max-width:600px){header .wrap{grid-template-columns:1fr}form.f{grid-template-columns:1fr}.date .d{font-size:40px}.body h2{font-size:24px}}
+@media(prefers-reduced-motion:no-preference){.race{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="band">
+  <svg class="topo" id="topo" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1200 300"></svg>
+  <div class="me" id="meBar" hidden><span>Jsi <b id="meName"></b></span><button type="button" id="changeMe">Změnit jméno</button><button type="button" id="logout">Odhlásit</button></div>
+  <div class="wrap">
+    <div>
+      <h1>Ultra závody, které nás lákají</h1>
+      <p class="lede">Společný seznam trailových ultra. Přidej závod, vlož odkaz na mapu nebo GPX trasu a označ, jestli jdeš.</p>
+      <p style="margin:16px 0 0"><button class="btn" id="addBtn" type="button">+ Přidat závod</button></p>
+    </div>
+    <div class="next" id="next"><small>Další start</small><b>Zatím nic v plánu</b><div class="cd">&nbsp;</div></div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="bar">
+    <div class="chips" id="chips">
+      <button class="chip" data-f="up" aria-pressed="true" type="button">Nadcházející</button>
+      <button class="chip" data-f="mine" aria-pressed="false" type="button">Moje</button>
+      <button class="chip" data-f="past" aria-pressed="false" type="button">Proběhlé</button>
+      <button class="chip" data-f="all" aria-pressed="false" type="button">Vše</button>
+    </div>
+    <select id="dist" aria-label="Vzdálenost">
+      <option value="">Všechny délky</option><option value="0-60">do 60 km</option>
+      <option value="60-100">60–100 km</option><option value="100-170">100–170 km</option><option value="170-9999">170 km a víc</option>
+    </select>
+    <input id="q" type="search" placeholder="Hledat název nebo místo" aria-label="Hledat">
+  </div>
+  <div class="status" id="status">Načítám závody…</div>
+  <div class="list" id="list"></div>
+</main>
+
+<div class="ov" id="ov">
+  <form class="f" id="form" novalidate>
+    <h3 id="ftitle">Nový závod</h3>
+    <label class="full">Název *<input name="name" required maxlength="120"></label>
+    <label>Místo<input name="place" maxlength="120" placeholder="Např. Krkonoše, CZ"></label>
+    <label>Termín *<input name="date" type="date" required></label>
+    <label>Vzdálenost (km)<input name="km" type="number" step="0.1" min="0" inputmode="decimal"></label>
+    <label>Převýšení D+ (m)<input name="dplus" type="number" step="10" min="0" inputmode="numeric"></label>
+    <label>Časový limit (h)<input name="limitH" type="number" step="0.5" min="0" inputmode="decimal"></label>
+    <label>Startovné<input name="price" maxlength="40" placeholder="Např. 2 400 Kč nebo 95 €"></label>
+    <label>Uzávěrka registrace<input name="regDeadline" type="date"></label>
+    <label>Registrace<select name="reg"><option value="">Neznámo</option><option value="soon">Ještě neotevřena</option><option value="open">Otevřená</option><option value="lottery">Losování</option><option value="full">Vyprodáno</option></select></label>
+    <label>ITRA / UTMB body<input name="itra" maxlength="40" placeholder="Např. 5 ITRA, 100M index"></label>
+    <label>Kvalifikace<input name="qual" maxlength="80" placeholder="Např. Running Stones, kvalifikace na UTMB"></label>
+    <label class="full">Web závodu<input name="web" type="url" placeholder="https://…"></label>
+    <label class="full">Odkaz na mapu<input name="mapUrl" type="url" placeholder="https://mapy.cz/…"></label>
+    <label class="full">GPX trasa <span class="hint">Vykreslí trasu a profil. Prázdnou vzdálenost a D+ doplní z GPX.</span><input name="gpx" type="file" accept=".gpx,application/gpx+xml,text/xml"></label>
+    <div class="full hint" id="gpxInfo"></div>
+    <label class="full" id="rmWrap" style="display:none;gap:8px;align-items:center;font-weight:400"><input type="checkbox" name="removeGpx" style="width:22px;min-height:22px"> Odstranit uloženou trasu</label>
+    <label class="full">Poznámky<textarea name="notes" maxlength="2000" placeholder="Doprava, ubytování, povinná výbava…"></textarea></label>
+    <div class="foot">
+      <button class="btn danger" type="button" id="delBtn" hidden>Smazat závod</button>
+      <span style="flex:1"></span>
+      <button class="btn ghost" type="button" id="cancel">Zrušit</button>
+      <button class="btn" type="submit" id="save">Uložit</button>
+    </div>
+  </form>
+</div>
+<div class="gate" id="gateLogin"><form id="loginForm">
+  <h2>Ultra závody</h2><p>Seznam je jen pro partu. Zadej společné heslo.</p>
+  <input type="password" name="password" autocomplete="current-password" placeholder="Heslo" aria-label="Heslo" required>
+  <div class="err" id="loginErr"></div><button class="btn" type="submit">Vstoupit</button>
+</form></div>
+<div class="gate" id="gateName"><form id="nameForm">
+  <h2>Kdo jsi?</h2><p>Jméno se ukazuje u závodů, kam jdeš. Zapamatuje se v tomhle prohlížeči.</p>
+  <select name="pick" aria-label="Vyber své jméno"></select>
+  <input name="newName" maxlength="40" placeholder="Nebo napiš nové jméno" aria-label="Nové jméno">
+  <div class="err" id="nameErr"></div><button class="btn" type="submit">Pokračovat</button>
+</form></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
